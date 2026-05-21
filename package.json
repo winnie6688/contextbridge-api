@@ -1,0 +1,15 @@
+{
+  "name": "contextbridge-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vercel middleware API for writing ChatGPT-curated Gmail digest records into Feishu Bitable.",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "vercel dev"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {}
+}

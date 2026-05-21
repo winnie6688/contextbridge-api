@@ -1,0 +1,105 @@
+openapi: 3.1.0
+info:
+  title: ContextBridge Feishu Writer
+  version: 1.0.0
+  description: Write selected ChatGPT Gmail digest records into Feishu Bitable through ContextBridge API.
+servers:
+  - url: https://YOUR-VERCEL-DOMAIN.vercel.app
+paths:
+  /api/write-email-summary:
+    post:
+      operationId: writeEmailSummaryToFeishu
+      summary: Write selected Gmail digest records to Feishu Bitable
+      description: Receives selected email digest records extracted from the current ChatGPT conversation and writes them to Feishu Bitable.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - records
+              properties:
+                date:
+                  type: string
+                  description: Local digest date in YYYY-MM-DD format. Useful when received_time omits the year.
+                  example: "2026-05-19"
+                timezone:
+                  type: string
+                  description: Local timezone for received_time parsing.
+                  example: "Asia/Shanghai"
+                default_year:
+                  type: integer
+                  description: Optional fallback year for received_time values like MM/DD HH:mm.
+                  example: 2026
+                records:
+                  type: array
+                  description: Selected email digest records.
+                  items:
+                    type: object
+                    required:
+                      - sender
+                      - received_time
+                      - subject
+                      - gmail_url
+                      - summary
+                      - action_or_risk
+                      - recommendation
+                    properties:
+                      sender:
+                        type: string
+                        description: Sender display name and email combined.
+                        example: "Figma announcements@figma.com"
+                      received_time:
+                        type: string
+                        description: Local received time. Prefer YYYY-MM-DD HH:mm.
+                        example: "2026-05-19 08:26"
+                      subject:
+                        type: string
+                        description: Email subject text.
+                        example: "Connect your vibe-coding workflow to Figma"
+                      gmail_url:
+                        type: string
+                        description: Gmail original message URL.
+                        example: "https://mail.google.com/mail/#all/19e3da0d3f930c82"
+                      summary:
+                        type: string
+                        description: One-sentence email summary.
+                      action_or_risk:
+                        type: string
+                        description: Key action item, risk, or follow-up note.
+                      recommendation:
+                        type: string
+                        description: Reading recommendation label.
+                        example: "强烈推荐阅读"
+                      reason:
+                        type: string
+                        description: Optional reason for recommendation.
+                        example: "与你当前的 AI 产品设计、Figma、TRAE/Cursor 类工作流高度相关。"
+      responses:
+        "200":
+          description: Records written successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  inserted_count:
+                    type: integer
+                  message:
+                    type: string
+        "400":
+          description: Bad request
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

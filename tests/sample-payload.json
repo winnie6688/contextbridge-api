@@ -1,0 +1,16 @@
+{
+  "date": "2026-05-19",
+  "timezone": "Asia/Shanghai",
+  "records": [
+    {
+      "sender": "Figma announcements@figma.com",
+      "received_time": "2026-05-19 08:26",
+      "subject": "Connect your vibe-coding workflow to Figma",
+      "gmail_url": "https://mail.google.com/mail/#all/19e3da0d3f930c82",
+      "summary": "Figma 介绍通过 Figma MCP，把本地 vibe-coded prototype 推送到 Figma 画布中进行团队协作、修改，并回到生产代码。",
+      "action_or_risk": "可作为你学习 Figma + AI coding + MCP 工作流的实操素材。",
+      "recommendation": "强烈推荐阅读",
+      "reason": "与你当前的 AI 产品设计、Figma、TRAE/Cursor 类工作流高度相关。"
+    }
+  ]
+}
