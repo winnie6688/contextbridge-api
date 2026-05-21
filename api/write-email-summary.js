@@ -31,82 +31,90 @@ function stripMarkdown(value) {
     .trim();
 }
 
-/**
- * Parses a local datetime string into a Feishu-compatible millisecond timestamp.
- *
- * Supported input:
- * - "2026-05-19 04:12"
- * - "2026/05/19 04:12"
- * - "05/19 04:12" if body.date or body.default_year is supplied
- *
- * Current implementation targets Asia/Shanghai (UTC+8) because that is Lyra's
- * chosen default timezone for this workflow. If DEFAULT_TIMEZONE differs, this
- * function should be extended with a timezone library or platform-specific logic.
- */
-function toFeishuDateTimestamp(receivedTime, options = {}) {
-  const raw = stripMarkdown(receivedTime);
-  const timezone = options.timezone || process.env.DEFAULT_TIMEZONE || "Asia/Shanghai";
-
-  if (timezone !== "Asia/Shanghai") {
-    throw new Error(
-      `Unsupported DEFAULT_TIMEZONE for date parsing: ${timezone}. Current parser supports Asia/Shanghai.`
-    );
-  }
-
-  let year;
-  let month;
-  let day;
-  let hour;
-  let minute;
-
-  const fullMatch = raw.match(
-    /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{2})$/
-  );
-
-  if (fullMatch) {
-    year = Number(fullMatch[1]);
-    month = Number(fullMatch[2]);
-    day = Number(fullMatch[3]);
-    hour = Number(fullMatch[4]);
-    minute = Number(fullMatch[5]);
-  } else {
-    const shortMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{2})$/);
-    if (!shortMatch) {
-      throw new Error(
-        `Invalid received_time format: "${raw}". Expected "YYYY-MM-DD HH:mm" or "MM/DD HH:mm".`
-      );
-    }
-
-    const defaultYear =
-      options.defaultYear ||
-      (options.date && String(options.date).match(/^(\d{4})[-/]/)?.[1]);
-
-    if (!defaultYear) {
-      throw new Error(
-        `received_time "${raw}" has no year. Provide top-level date or default_year.`
-      );
-    }
-
-    year = Number(defaultYear);
-    month = Number(shortMatch[1]);
-    day = Number(shortMatch[2]);
-    hour = Number(shortMatch[3]);
-    minute = Number(shortMatch[4]);
-  }
-
-  if (
-    !Number.isInteger(year) ||
-    !Number.isInteger(month) ||
-    !Number.isInteger(day) ||
-    !Number.isInteger(hour) ||
-    !Number.isInteger(minute)
-  ) {
-    throw new Error(`Invalid date components parsed from received_time: "${raw}".`);
-  }
-
-  // Asia/Shanghai = UTC+8, so local time minus 8 hours gives UTC.
-  return Date.UTC(year, month - 1, day, hour - 8, minute, 0, 0);
-}
+function toFeishuDateTimestamp(receivedTime, options = {}) { 
+   const raw = stripMarkdown(receivedTime); 
+ 
+   // 1. Prefer ISO 8601 datetime with timezone offset. 
+   // Examples: 
+   // - 2026-05-19T08:26:00+08:00 
+   // - 2026-05-19T09:26:00+09:00 
+   // - 2026-05-19T00:26:00Z 
+   const isoWithTimezone = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/; 
+ 
+   if (isoWithTimezone.test(raw)) { 
+     const timestamp = new Date(raw).getTime(); 
+ 
+     if (Number.isNaN(timestamp)) { 
+       throw new Error(`Invalid ISO received_time: "${raw}".`); 
+     } 
+ 
+     return timestamp; 
+   } 
+ 
+   // 2. Fallback for legacy local format: 
+   // - 2026-05-19 04:12 
+   // - 2026/05/19 04:12 
+   // - 05/19 04:12 if body.date or default_year is supplied 
+   const timezone = options.timezone || process.env.DEFAULT_TIMEZONE || "Asia/Shanghai"; 
+ 
+   const TIMEZONE_OFFSETS = { 
+     "UTC": 0, 
+     "Asia/Shanghai": 8, 
+     "Asia/Tokyo": 9 
+   }; 
+ 
+   const offsetHours = TIMEZONE_OFFSETS[timezone]; 
+ 
+   if (offsetHours === undefined) { 
+     throw new Error( 
+       `Unsupported timezone for non-ISO received_time: ${timezone}. Use ISO 8601 with timezone offset, such as 2026-05-19T08:26:00+08:00.` 
+     ); 
+   } 
+ 
+   let year; 
+   let month; 
+   let day; 
+   let hour; 
+   let minute; 
+ 
+   const fullMatch = raw.match( 
+     /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{2})$/ 
+   ); 
+ 
+   if (fullMatch) { 
+     year = Number(fullMatch[1]); 
+     month = Number(fullMatch[2]); 
+     day = Number(fullMatch[3]); 
+     hour = Number(fullMatch[4]); 
+     minute = Number(fullMatch[5]); 
+   } else { 
+     const shortMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{2})$/); 
+ 
+     if (!shortMatch) { 
+       throw new Error( 
+         `Invalid received_time format: "${raw}". Use ISO 8601 with timezone offset, such as 2026-05-19T08:26:00+08:00.` 
+       ); 
+     } 
+ 
+     const defaultYear = 
+       options.defaultYear || 
+       (options.date && String(options.date).match(/^(\d{4})[-/]/)?.[1]); 
+ 
+     if (!defaultYear) { 
+       throw new Error( 
+         `received_time "${raw}" has no year. Provide top-level date/default_year or use ISO 8601.` 
+       ); 
+     } 
+ 
+     year = Number(defaultYear); 
+     month = Number(shortMatch[1]); 
+     day = Number(shortMatch[2]); 
+     hour = Number(shortMatch[3]); 
+     minute = Number(shortMatch[4]); 
+   } 
+ 
+   return Date.UTC(year, month - 1, day, hour - offsetHours, minute, 0, 0); 
+ }
 
 function normalizeRecord(item, context) {
   const sender = stripMarkdown(item.sender);
